@@ -1,31 +1,48 @@
 
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
+import type { EmailOtpType } from '@supabase/supabase-js'
 
 export default function AuthCallbackPage() {
   const router = useRouter()
+  const started = useRef(false)
   const [message, setMessage] = useState('Verifying your email...')
 
   useEffect(() => {
-    async function verifyEmail() {
-      const code = new URLSearchParams(window.location.search).get('code')
+    if (started.current) return
+    started.current = true
 
-      if (!code) {
-        setMessage('Verification code is missing or invalid.')
+    async function verifyEmail() {
+      const params = new URLSearchParams(window.location.search)
+      const code = params.get('code')
+      const tokenHash = params.get('token_hash')
+      const type = params.get('type') as EmailOtpType | null
+
+      let error = null
+
+      if (code) {
+        const result = await supabase.auth.exchangeCodeForSession(code)
+        error = result.error
+      } else if (tokenHash && type) {
+        const result = await supabase.auth.verifyOtp({
+          token_hash: tokenHash,
+          type,
+        })
+        error = result.error
+      } else {
+        setMessage('Verification link is missing required information. Request a new confirmation email.')
         return
       }
-
-      const { error } = await supabase.auth.exchangeCodeForSession(code)
 
       if (error) {
         setMessage(error.message)
         return
       }
 
-      setMessage('Email verified successfully. Redirecting...')
+      setMessage('Email verified successfully! Redirecting...')
 
       router.replace('/')
       router.refresh()
@@ -43,3 +60,4 @@ export default function AuthCallbackPage() {
     </main>
   )
 }
+
