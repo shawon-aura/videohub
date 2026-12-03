@@ -37,3 +37,4 @@ Open http://localhost:3000
 ## Suggested MVP limits
 Start with a low upload cap (e.g. 100 MB per file), MP4/WebM only, short duration cap, and manual approval.
 Treat these as configurable product limits, not a security boundary: enforce them server-side.
+Supabase build environment configured.
